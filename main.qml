@@ -400,12 +400,12 @@ Window {
             }
             // La zona vigilada
             Rectangle {
-                readonly property rect z: app.zonas[cfg.zona].r
+                readonly property rect area: app.zonas[cfg.zona].r
                 visible: app.pagina === 'vigilar' && cfg.zona > 0
-                x: salida.contentRect.x + z.x * salida.contentRect.width
-                y: salida.contentRect.y + z.y * salida.contentRect.height
-                width: z.width * salida.contentRect.width
-                height: z.height * salida.contentRect.height
+                x: salida.contentRect.x + area.x * salida.contentRect.width
+                y: salida.contentRect.y + area.y * salida.contentRect.height
+                width: area.width * salida.contentRect.width
+                height: area.height * salida.contentRect.height
                 color: 'transparent'
                 border.color: 'yellow'
                 border.width: 3
