@@ -102,6 +102,7 @@ analizar. Un ejemplo con varias cámaras a la vez es [ipcam](https://github.com/
 | `areas` | Lista de áreas `[x, y, ancho, alto]`, de 0 a 1: solo avisa por lo que está en alguna. Vacía: en toda la zona |
 | `soloEnMovimiento` | `true`: solo avisa por lo que cambia de lugar, no por un auto estacionado o alguien quieto |
 | `ahorrar` | `true`: si no se mueve nada en la imagen, no busca objetos. Para varias cámaras a la vez |
+| `pantallaAncha` | `true`: las fotos que llegan angostas se guardan en 16:9. También está en `Grabador` |
 | `etiqueta` | Se agrega al nombre de la foto, por ejemplo el de la cámara |
 | `carpetaFotos` | Dónde guardar las fotos de las alarmas. Vacío: no guarda |
 

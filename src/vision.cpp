@@ -148,6 +148,14 @@ void Obrero::guardar(QImage foto, const QRectF &donde, const QString &ruta)
 
 // ---------- Vision ----------
 
+// Una imagen de 16:9 que llegó angosta, como las que mandan muchos DVR
+static QImage aLoAncho(const QImage &i)
+{
+    if (i.isNull() || i.width() * 2 >= i.height() * 3)
+        return i;
+    return i.scaled(i.height() * 16 / 9, i.height(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+}
+
 Vision::Vision(QObject *parent) : QObject(parent), m_obrero(new Obrero)
 {
 #if defined(__aarch64__)
@@ -317,7 +325,7 @@ void Vision::llegoResultado(const Resultado &r)
         QString ruta;
         if (!m_carpetaFotos.isEmpty() && !r.foto.isNull()) {
             ruta = nombreFoto(nombre);
-            QMetaObject::invokeMethod(m_obrero, [ob = m_obrero, f = r.foto, d = QRectF(o.x, o.y, o.ancho, o.alto), ruta] {
+            QMetaObject::invokeMethod(m_obrero, [ob = m_obrero, f = m_pantallaAncha ? aLoAncho(r.foto) : r.foto, d = QRectF(o.x, o.y, o.ancho, o.alto), ruta] {
                 ob->guardar(f, d, ruta);
             }, Qt::QueuedConnection);
         }

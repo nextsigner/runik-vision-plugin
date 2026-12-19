@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QMediaFormat>
 #include <QPlaybackOptions>
+#include <QSize>
 #include <QUrl>
 
 static QString aRuta(const QString &s)
@@ -97,6 +98,10 @@ void Grabador::llegoCuadro(const QVideoFrame &f)
         }
         m_grabadora.setMediaFormat(formato);
         m_grabadora.setQuality(QMediaRecorder::HighQuality);
+        QSize medida;                  // vacía: la misma que llega
+        if (m_pantallaAncha && f.width() * 2 < f.height() * 3)
+            medida = QSize(f.height() * 16 / 9 / 2 * 2, f.height());
+        m_grabadora.setVideoResolution(medida);
         m_grabadora.setOutputLocation(QUrl::fromLocalFile(m_archivo));
         m_reloj.start();
         m_grabadora.record();

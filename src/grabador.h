@@ -17,6 +17,7 @@ class Grabador : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString fuente MEMBER m_fuente NOTIFY fuenteChanged)
+    Q_PROPERTY(bool pantallaAncha MEMBER m_pantallaAncha NOTIFY fuenteChanged)   // guardar en 16:9 lo que llega angosto
     Q_PROPERTY(QString estado READ estado NOTIFY estadoChanged)          // "", "abriendo", "grabando" o "cerrando"
     Q_PROPERTY(int segundos READ segundos NOTIFY segundosChanged)
     Q_PROPERTY(QString archivo READ archivo NOTIFY estadoChanged)
@@ -50,6 +51,7 @@ private:
     QString m_fuente, m_archivo;
     Estado m_estado = Nada;
     int m_segundos = 0;
+    bool m_pantallaAncha = false;
     qint64 m_ultimo = -1;
     QElapsedTimer m_reloj;
     QTimer m_espera;

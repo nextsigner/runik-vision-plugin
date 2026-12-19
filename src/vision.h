@@ -86,6 +86,7 @@ class Vision : public QObject
     Q_PROPERTY(QVariantList areas READ areas WRITE setAreas NOTIFY vigilarChanged)
     Q_PROPERTY(bool soloEnMovimiento READ soloEnMovimiento WRITE setSoloEnMovimiento NOTIFY vigilarChanged)
     Q_PROPERTY(QString carpetaFotos MEMBER m_carpetaFotos NOTIFY vigilarChanged)
+    Q_PROPERTY(bool pantallaAncha MEMBER m_pantallaAncha NOTIFY vigilarChanged)
     Q_PROPERTY(QString etiqueta MEMBER m_etiqueta NOTIFY vigilarChanged)
 
 public:
@@ -159,7 +160,7 @@ private:
     QElapsedTimer m_reloj;
     qint64 m_anterior = -100000;
     qint64 m_mirarHasta = 0;      // con ahorrar: se sigue buscando un rato después del último movimiento
-    bool m_ahorrar = false;
+    bool m_ahorrar = false, m_pantallaAncha = false;
     bool m_ocupado = false, m_porImagen = false, m_preparado = false, m_activo = true, m_vertical = true;
     int m_tanda = 0;              // para descartar lo que se pidió antes de un cambio
     int m_tandaPedida = 0;
