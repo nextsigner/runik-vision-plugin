@@ -126,6 +126,7 @@ public:
         m_luz = luz;
         return double(cambiaron) / (N * N);
     }
+    int luz() const { return m_luz; }   // promedio de la última imagen, de 0 a 255
     void olvidar() { m_antes.clear(); }
 
 private:

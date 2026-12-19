@@ -33,6 +33,7 @@ Resultado Obrero::mirar(const Planos &p, float umbral, bool conFoto, bool ahorra
     r.vertical = W < H;
     const double m = std::min(1.0, 192.0 / std::max(W, H));
     r.movimiento = m_movimiento.medir(reducir(p, std::max(1, int(W * m)), std::max(1, int(H * m))));
+    r.luz = m_movimiento.luz();
     if (ahorrar && r.movimiento <= 0) {
         r.quieto = true;
         r.ms = int(t.elapsed());
@@ -296,6 +297,7 @@ void Vision::llegoResultado(const Resultado &r)
     m_vertical = r.vertical;
     m_movimiento = r.movimiento;
     m_ms = r.ms;
+    m_luz = r.luz;
     m_lista = aLista(m_vistos, m_vertical);
 
     std::string texto;

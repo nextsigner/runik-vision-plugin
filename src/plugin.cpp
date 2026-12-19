@@ -1,4 +1,5 @@
 #include "plugin.h"
+#include "grabador.h"
 #include "vision.h"
 #include <qqml.h>
 
@@ -9,5 +10,6 @@ bool RunikVisionPlugin::registrar()
     // no se pueden leer, solo mostrar. Vale si se carga el plugin antes de abrir el primer video.
     if (qEnvironmentVariableIsEmpty("QT_FFMPEG_DECODING_HW_DEVICE_TYPES"))
         qputenv("QT_FFMPEG_DECODING_HW_DEVICE_TYPES", ",");
-    return qmlRegisterType<Vision>("runik.Vision", 1, 0, "Vision") >= 0;
+    return qmlRegisterType<Vision>("runik.Vision", 1, 0, "Vision") >= 0
+           && qmlRegisterType<Grabador>("runik.Vision", 1, 0, "Grabador") >= 0;
 }

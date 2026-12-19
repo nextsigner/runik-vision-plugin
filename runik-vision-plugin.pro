@@ -9,8 +9,8 @@ TARGET = runikvision
 !android: error("runik-vision-plugin solo se compila para Android: usar compilar.sh")
 isEmpty(NCNN): error("Falta NCNN=carpeta: usar compilar.sh")
 
-HEADERS += src/clases.h src/detector.h src/guia.h src/imagen.h src/plugin.h src/seguidor.h src/vision.h
-SOURCES += src/detector.cpp src/plugin.cpp src/vision.cpp
+HEADERS += src/clases.h src/detector.h src/grabador.h src/guia.h src/imagen.h src/plugin.h src/seguidor.h src/vision.h
+SOURCES += src/detector.cpp src/grabador.cpp src/plugin.cpp src/vision.cpp
 OTHER_FILES += plugin.json README.md compilar.sh preparar_ncnn.sh main.qml
 
 INCLUDEPATH += $$NCNN/include

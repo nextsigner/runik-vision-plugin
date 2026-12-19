@@ -1,6 +1,6 @@
 {
     "nombre": "runik-vision-plugin",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "modulo": "runik.Vision",
     "descripcion": "Reconoce objetos con la cámara, sin internet: orienta a personas no videntes y vigila"
 }

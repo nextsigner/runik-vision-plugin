@@ -19,6 +19,7 @@ struct Resultado
 {
     std::vector<Objeto> vistos;
     double movimiento = 0;
+    int luz = -1;
     int ms = 0;
     bool vertical = true;
     bool quieto = false;      // no se movió nada: no se buscó
@@ -69,6 +70,7 @@ class Vision : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QVariantList objetos READ objetos NOTIFY objetosChanged)
     Q_PROPERTY(qreal movimiento READ movimiento NOTIFY objetosChanged)
+    Q_PROPERTY(int luz READ luz NOTIFY objetosChanged)
     Q_PROPERTY(int milisegundos READ milisegundos NOTIFY objetosChanged)
     Q_PROPERTY(int camara READ camara NOTIFY camaraChanged)
 
@@ -99,6 +101,7 @@ public:
     QString error() const { return m_error; }
     QVariantList objetos() const { return m_lista; }
     qreal movimiento() const { return m_movimiento; }
+    int luz() const { return m_luz; }
     int milisegundos() const { return m_ms; }
     int camara() const;                      // 0 sin pedir, 1 permitida, 2 negada
     bool orientar() const { return m_orientar; }
@@ -160,7 +163,7 @@ private:
     QString m_modelo, m_error, m_buscar, m_carpetaFotos, m_etiqueta;
     qreal m_porSegundo = 3, m_umbral = 0.4, m_movimiento = 0;
     bool m_soloHabituales = true, m_orientar = false, m_vigilar = false;
-    int m_ms = 0;
+    int m_ms = 0, m_luz = -1;
     QStringList m_avisarPor{QStringLiteral("personas")};
     QVariantList m_lista;
     std::vector<Objeto> m_vistos;

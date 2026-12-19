@@ -89,6 +89,7 @@ analizar. Un ejemplo con varias cámaras a la vez es [ipcam](https://github.com/
 | `soloHabituales` | `true`: ignora los que casi nunca hay y se confunden, como barriletes y esquíes |
 | `objetos` | Lo que se ve: `id`, `nombre`, `grupo`, `confianza`, `x`, `y`, `ancho`, `alto` (de 0 a 1), `lado`, `cercania` |
 | `movimiento` | Parte de la imagen que cambió, de 0 a 1 |
+| `luz` | Promedio de luz de la imagen, de 0 a 255. Cerca de 0: el canal no tiene cámara |
 | `milisegundos` | Lo que tardó el último análisis |
 | `camara` | Permiso: 0 sin pedir, 1 permitido, 2 negado |
 | `preparado`, `error` | Si ya cargó el modelo, y qué falló |
@@ -105,6 +106,20 @@ analizar. Un ejemplo con varias cámaras a la vez es [ipcam](https://github.com/
 
 Funciones: `describir()` devuelve lo que se ve en palabras, `pedirCamara()`, `nombres()` y
 `analizarArchivo(ruta)`, que reconoce una foto y responde con `archivoListo(objetos, texto)`.
+
+### Grabar una cámara de red
+
+```qml
+grabador = Qt.createQmlObject("import runik.Vision; Grabador { }", app)
+grabador.fuente = "rtsp://..."
+grabador.terminado.connect(function (archivo) { console.log(archivo) })
+grabador.fallo.connect(function (error) { console.log(error) })
+grabador.grabar("/sdcard/Documents/video.mp4")   // y después: grabador.detener()
+```
+
+Abre su propia conexión a la cámara y graba en MP4, sin sonido. Empieza con la primera imagen, uno o dos segundos después de
+pedirlo: `estado` pasa por `"abriendo"`, `"grabando"` y `"cerrando"`, y `segundos` dice cuánto va. El archivo está completo recién
+con la señal `terminado`.
 
 ## Compilar
 
