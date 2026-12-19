@@ -74,6 +74,7 @@ Window {
         try {
             nuevo = Qt.createQmlObject('import runik.Vision; Vision { activo: false }', app, 'vision')
         } catch (e) { avisar("No se pudo iniciar el plugin: " + e); return }
+        medios.active = true
         nuevo.videoSink = salida.videoSink
         nuevo.carpetaFotos = carpetaFotos
         nuevo.preparadoChanged.connect(function () { if (nuevo.preparado) { mensaje = ''; if (pagina === 'inicio') tDecir.restart() } })
@@ -318,31 +319,49 @@ Window {
     }
 
     // ---------- Cámara ----------
-    MediaDevices { id: equipos }
-    readonly property var trasera: {
-        const L = equipos.videoInputs
-        for (let i = 0; i < L.length; i++) if (L[i].position === CameraDevice.BackFace) return L[i]
-        return equipos.defaultVideoInput
-    }
-    CaptureSession {
-        camera: Camera {
-            id: camara
-            cameraDevice: app.trasera
-            active: app.conCamara && !app.deRed && app.v !== null && app.v.camara === 1 && Qt.application.state === Qt.ApplicationActive
-            torchMode: app.linterna && active ? Camera.TorchOn : Camera.TorchOff
+    // Qt decide cómo decodificar los videos al crear el primer objeto de QtMultimedia, y el plugin tiene que
+    // pedirle antes que lo haga con el procesador. Por eso todo esto se crea recién con el plugin cargado.
+    readonly property var salida: medios.item ? medios.item.pantalla : null
+    readonly property rect donde: salida ? salida.contentRect : Qt.rect(0, 0, 0, 0)
+    Component {
+        id: componenteMedios
+        Item {
+            id: medio
+            readonly property alias pantalla: imagen
+            VideoOutput {
+                id: imagen
+                anchors.fill: parent
+                visible: app.conCamara
+                fillMode: VideoOutput.PreserveAspectFit
+                Accessible.ignored: true
+            }
+            MediaDevices { id: equipos }
+            readonly property var trasera: {
+                const L = equipos.videoInputs
+                for (let i = 0; i < L.length; i++) if (L[i].position === CameraDevice.BackFace) return L[i]
+                return equipos.defaultVideoInput
+            }
+            CaptureSession {
+                camera: Camera {
+                    id: camara
+                    cameraDevice: medio.trasera
+                    active: app.conCamara && !app.deRed && app.v !== null && app.v.camara === 1 && Qt.application.state === Qt.ApplicationActive
+                    torchMode: app.linterna && active ? Camera.TorchOn : Camera.TorchOff
+                }
+                videoOutput: app.deRed ? null : imagen
+            }
+            MediaPlayer {
+                id: red
+                videoOutput: app.deRed ? imagen : null
+                source: app.deRed ? cfg.direccion : ''
+                onSourceChanged: if (source.toString() !== '') play()
+                onErrorOccurred: { app.avisar("No se puede ver la cámara de red. Se vuelve a intentar"); tRed.restart() }
+                onMediaStatusChanged: if (mediaStatus === MediaPlayer.EndOfMedia) tRed.restart()
+            }
+            // Si se corta la cámara de red, se vuelve a intentar sola
+            Timer { id: tRed; interval: 8000; onTriggered: if (app.deRed) { red.stop(); app.mensaje = ''; red.play() } }
         }
-        videoOutput: app.deRed ? null : salida
     }
-    MediaPlayer {
-        id: red
-        videoOutput: app.deRed ? salida : null
-        source: app.deRed ? cfg.direccion : ''
-        onSourceChanged: if (source.toString() !== '') play()
-        onErrorOccurred: { app.avisar("No se puede ver la cámara de red. Se vuelve a intentar"); tRed.restart() }
-        onMediaStatusChanged: if (mediaStatus === MediaPlayer.EndOfMedia) tRed.restart()
-    }
-    // Si se corta la cámara de red, se vuelve a intentar sola
-    Timer { id: tRed; interval: 8000; onTriggered: if (app.deRed) { red.stop(); app.mensaje = ''; red.play() } }
     FolderListModel {
         id: fotos
         folder: app.carpetaFotos
@@ -384,13 +403,7 @@ Window {
             width: parent.width
             height: col.altoImagen
             clip: true
-            VideoOutput {
-                id: salida
-                anchors.fill: parent
-                visible: app.conCamara
-                fillMode: VideoOutput.PreserveAspectFit
-                Accessible.ignored: true
-            }
+            Loader { id: medios; anchors.fill: parent; active: false; sourceComponent: componenteMedios }
             Image {
                 anchors.fill: parent
                 visible: app.pagina === 'foto'
@@ -402,10 +415,10 @@ Window {
             Rectangle {
                 readonly property rect area: app.zonas[cfg.zona].r
                 visible: app.pagina === 'vigilar' && cfg.zona > 0
-                x: salida.contentRect.x + area.x * salida.contentRect.width
-                y: salida.contentRect.y + area.y * salida.contentRect.height
-                width: area.width * salida.contentRect.width
-                height: area.height * salida.contentRect.height
+                x: app.donde.x + area.x * app.donde.width
+                y: app.donde.y + area.y * app.donde.height
+                width: area.width * app.donde.width
+                height: area.height * app.donde.height
                 color: 'transparent'
                 border.color: 'yellow'
                 border.width: 3
@@ -413,10 +426,10 @@ Window {
             Repeater {
                 model: app.conCamara && app.v !== null ? app.v.objetos : []
                 Rectangle {
-                    x: salida.contentRect.x + modelData.x * salida.contentRect.width
-                    y: salida.contentRect.y + modelData.y * salida.contentRect.height
-                    width: modelData.ancho * salida.contentRect.width
-                    height: modelData.alto * salida.contentRect.height
+                    x: app.donde.x + modelData.x * app.donde.width
+                    y: app.donde.y + modelData.y * app.donde.height
+                    width: modelData.ancho * app.donde.width
+                    height: modelData.alto * app.donde.height
                     color: 'transparent'
                     border.color: 'white'
                     border.width: 4

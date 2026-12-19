@@ -74,7 +74,8 @@ Window {
 ```
 
 El `import` va dentro de `createQmlObject`, después de cargar el plugin: si está arriba del archivo, la app no abre.
-Con un `MediaPlayer` en lugar de la cámara funciona igual, siempre que se cree después de cargar el plugin: al
+Con un `MediaPlayer` en lugar de la cámara funciona igual, siempre que **ningún objeto de QtMultimedia** (ni
+`MediaPlayer`, ni `VideoOutput`, ni `MediaDevices`) se cree antes de cargar el plugin, por ejemplo poniéndolos en un `Loader`. Al
 cargarse, le pide a Qt que decodifique los videos con el procesador, porque los que decodifica la placa no se pueden
 analizar. Un ejemplo con varias cámaras a la vez es [ipcam](https://github.com/nextsigner/ipcam).
 
