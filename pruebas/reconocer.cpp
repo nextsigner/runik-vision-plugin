@@ -74,6 +74,26 @@ static void sueltas()
     g.zx = .5f; g.zancho = .5f;
     VER(corre(9, 0, .1f, 0, 5000) == 0 && corre(10, 0, .7f, 6000, 9000) == 1);
 
+    // Solo en movimiento
+    Vigilante q;
+    q.clases = {0, 2};
+    q.soloEnMovimiento = true;
+    const auto camina = [&q](int id, int clase, float x, float paso, int veces, int64_t desde) {
+        int n = 0;
+        for (int i = 0; i < veces; ++i) n += int(q.revisar({ob(clase, x + paso * i, .3f, .2f, .4f, id)}, desde + i * 500).size());
+        return n;
+    };
+    VER(camina(1, 2, .1f, .0f, 20, 0) == 0);             // auto estacionado
+    VER(camina(2, 2, .1f, .0f, 20, 30000) == 0);         // reaparece
+    VER(camina(2, 2, .1f, .05f, 8, 40000) == 1);         // arranca: avisa una vez
+    VER(camina(3, 0, .5f, .0f, 20, 50000) == 0);         // alguien quieto, o un maniquí
+    VER(camina(4, 0, .1f, .1f, 2, 70000) == 1);          // pasa rápido: con dos veces alcanza
+    VER(camina(5, 16, .1f, .1f, 6, 100000) == 0);        // un perro
+    VER(q.revisar({ob(0, .5f, .5f, .05f, .2f, 6)}, 130000).empty());
+    VER(q.revisar({ob(0, .49f, .42f, .08f, .32f, 6)}, 130500).size() == 1);   // viene hacia la cámara
+    for (int i = 0; i < 40; ++i)                         // el recuadro tiembla
+        VER(q.revisar({ob(0, .5f + .01f * float(i % 3), .3f + .01f * float(i % 2), .1f, .3f, 7)}, 200000 + i * 500).empty());
+
     // Movimiento: quieto, cambio de luz, y algo que se mueve
     Movimiento m;
     Imagen a; a.ancho = a.alto = 64; a.d.assign(64 * 64 * 3, 90);

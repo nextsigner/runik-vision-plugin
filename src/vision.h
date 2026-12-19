@@ -21,6 +21,7 @@ struct Resultado
     double movimiento = 0;
     int ms = 0;
     bool vertical = true;
+    bool quieto = false;      // no se movió nada: no se buscó
     bool sinAcceso = false;   // el cuadro está en la placa de video y no se puede leer directo
     QImage foto;              // solo si se vigila
     QString error;
@@ -33,8 +34,9 @@ class Obrero : public QObject
 
 public slots:
     void cargar(const QString &param, const QString &bin, int lado);
-    void cuadro(const QVideoFrame &f, float umbral, bool conFoto);
-    void imagen(const QImage &i, float umbral, bool conFoto);
+    // ahorrar: si en la imagen no se movió nada, no busca
+    void cuadro(const QVideoFrame &f, float umbral, bool conFoto, bool ahorrar);
+    void imagen(const QImage &i, float umbral, bool conFoto, bool ahorrar);
     void archivo(const QString &ruta, float umbral);
     void guardar(QImage foto, const QRectF &donde, const QString &ruta);
     void olvidar() { m_movimiento.olvidar(); }
@@ -46,7 +48,7 @@ signals:
     void guardado(const QString &ruta);
 
 private:
-    Resultado mirar(const Planos &p, float umbral, bool conFoto);
+    Resultado mirar(const Planos &p, float umbral, bool conFoto, bool ahorrar);
     Detector m_detector;
     Movimiento m_movimiento;
 };
@@ -60,6 +62,7 @@ class Vision : public QObject
     Q_PROPERTY(QString modelo READ modelo WRITE setModelo NOTIFY modeloChanged)
     Q_PROPERTY(qreal porSegundo MEMBER m_porSegundo NOTIFY ajustesChanged)
     Q_PROPERTY(qreal umbral MEMBER m_umbral NOTIFY ajustesChanged)
+    Q_PROPERTY(bool ahorrar MEMBER m_ahorrar NOTIFY ajustesChanged)
     Q_PROPERTY(bool soloHabituales MEMBER m_soloHabituales NOTIFY ajustesChanged)
 
     Q_PROPERTY(bool preparado READ preparado NOTIFY preparadoChanged)
@@ -78,7 +81,9 @@ class Vision : public QObject
     Q_PROPERTY(bool vigilar READ vigilar WRITE setVigilar NOTIFY vigilarChanged)
     Q_PROPERTY(QStringList avisarPor READ avisarPor WRITE setAvisarPor NOTIFY vigilarChanged)
     Q_PROPERTY(QRectF zona READ zona WRITE setZona NOTIFY vigilarChanged)
+    Q_PROPERTY(bool soloEnMovimiento READ soloEnMovimiento WRITE setSoloEnMovimiento NOTIFY vigilarChanged)
     Q_PROPERTY(QString carpetaFotos MEMBER m_carpetaFotos NOTIFY vigilarChanged)
+    Q_PROPERTY(QString etiqueta MEMBER m_etiqueta NOTIFY vigilarChanged)
 
 public:
     explicit Vision(QObject *parent = nullptr);
@@ -107,6 +112,8 @@ public:
     void setAvisarPor(const QStringList &v);
     QRectF zona() const { return QRectF(m_vigilante.zx, m_vigilante.zy, m_vigilante.zancho, m_vigilante.zalto); }
     void setZona(const QRectF &z);
+    bool soloEnMovimiento() const { return m_vigilante.soloEnMovimiento; }
+    void setSoloEnMovimiento(bool v);
 
     Q_INVOKABLE QString describir() const;               // lo que se ve ahora, en palabras
     Q_INVOKABLE void pedirCamara();
@@ -145,10 +152,12 @@ private:
     QPointer<QVideoSink> m_sink;
     QElapsedTimer m_reloj;
     qint64 m_anterior = -100000;
+    qint64 m_mirarHasta = 0;      // con ahorrar: se sigue buscando un rato después del último movimiento
+    bool m_ahorrar = false;
     bool m_ocupado = false, m_porImagen = false, m_preparado = false, m_activo = true, m_vertical = true;
     int m_tanda = 0;              // para descartar lo que se pidió antes de un cambio
     int m_tandaPedida = 0;
-    QString m_modelo, m_error, m_buscar, m_carpetaFotos;
+    QString m_modelo, m_error, m_buscar, m_carpetaFotos, m_etiqueta;
     qreal m_porSegundo = 3, m_umbral = 0.4, m_movimiento = 0;
     bool m_soloHabituales = true, m_orientar = false, m_vigilar = false;
     int m_ms = 0;

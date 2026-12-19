@@ -74,7 +74,9 @@ Window {
 ```
 
 El `import` va dentro de `createQmlObject`, después de cargar el plugin: si está arriba del archivo, la app no abre.
-Con un `MediaPlayer` en lugar de la cámara funciona igual.
+Con un `MediaPlayer` en lugar de la cámara funciona igual, siempre que se cree después de cargar el plugin: al
+cargarse, le pide a Qt que decodifique los videos con el procesador, porque los que decodifica la placa no se pueden
+analizar. Un ejemplo con varias cámaras a la vez es [ipcam](https://github.com/nextsigner/ipcam).
 
 | Propiedad | Qué es |
 |---|---|
@@ -95,6 +97,9 @@ Con un `MediaPlayer` en lugar de la cámara funciona igual.
 | `vigilar` | `true`: emite `alarma(nombre, objeto, foto)` |
 | `avisarPor` | Lista con `"personas"`, `"vehiculos"`, `"animales"`, `"todo"` o nombres sueltos, como `"mochila"` |
 | `zona` | `Qt.rect(x, y, ancho, alto)`, de 0 a 1 |
+| `soloEnMovimiento` | `true`: solo avisa por lo que cambia de lugar, no por un auto estacionado o alguien quieto |
+| `ahorrar` | `true`: si no se mueve nada en la imagen, no busca objetos. Para varias cámaras a la vez |
+| `etiqueta` | Se agrega al nombre de la foto, por ejemplo el de la cámara |
 | `carpetaFotos` | Dónde guardar las fotos de las alarmas. Vacío: no guarda |
 
 Funciones: `describir()` devuelve lo que se ve en palabras, `pedirCamara()`, `nombres()` y

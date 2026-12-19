@@ -22,18 +22,24 @@ void Obrero::cargar(const QString &param, const QString &bin, int lado)
     emit cargado(QString::fromStdString(m_detector.cargar(param.toStdString(), bin.toStdString(), lado, nucleos >= 8 ? 4 : 2)));
 }
 
-Resultado Obrero::mirar(const Planos &p, float umbral, bool conFoto)
+Resultado Obrero::mirar(const Planos &p, float umbral, bool conFoto, bool ahorrar)
 {
     Resultado r;
     QElapsedTimer t;
     t.start();
-    Imagen chica;
-    r.vistos = m_detector.buscar(p, umbral, &chica);
-    if (chica.ancho > 0)
-        r.movimiento = m_movimiento.medir(chica);
     const int W = anchoDerecho(p), H = altoDerecho(p);
+    if (W < 8 || H < 8)
+        return r;
     r.vertical = W < H;
-    if (conFoto && W >= 8 && H >= 8) {
+    const double m = std::min(1.0, 192.0 / std::max(W, H));
+    r.movimiento = m_movimiento.medir(reducir(p, std::max(1, int(W * m)), std::max(1, int(H * m))));
+    if (ahorrar && r.movimiento <= 0) {
+        r.quieto = true;
+        r.ms = int(t.elapsed());
+        return r;
+    }
+    r.vistos = m_detector.buscar(p, umbral);
+    if (conFoto) {
         const double k = std::min(1.0, 960.0 / std::max(W, H));
         const Imagen g = reducir(p, std::max(1, int(W * k)), std::max(1, int(H * k)));
         r.foto = QImage(g.d.data(), g.ancho, g.alto, g.ancho * 3, QImage::Format_BGR888).copy();
@@ -42,7 +48,7 @@ Resultado Obrero::mirar(const Planos &p, float umbral, bool conFoto)
     return r;
 }
 
-void Obrero::cuadro(const QVideoFrame &original, float umbral, bool conFoto)
+void Obrero::cuadro(const QVideoFrame &original, float umbral, bool conFoto, bool ahorrar)
 {
     QVideoFrame f = original;
     Planos p;
@@ -80,7 +86,7 @@ void Obrero::cuadro(const QVideoFrame &original, float umbral, bool conFoto)
         std::swap(p.p[1], p.p[2]);
         std::swap(p.salto[1], p.salto[2]);
     }
-    const Resultado r = mirar(p, umbral, conFoto);
+    const Resultado r = mirar(p, umbral, conFoto, ahorrar);
     f.unmap();
     emit listo(r);
 }
@@ -96,10 +102,10 @@ static Planos deImagen(const QImage &i)   // en Format_RGB888
     return p;
 }
 
-void Obrero::imagen(const QImage &i, float umbral, bool conFoto)
+void Obrero::imagen(const QImage &i, float umbral, bool conFoto, bool ahorrar)
 {
     const QImage rgb = i.convertToFormat(QImage::Format_RGB888);
-    emit listo(mirar(deImagen(rgb), umbral, conFoto));
+    emit listo(mirar(deImagen(rgb), umbral, conFoto, ahorrar));
 }
 
 void Obrero::archivo(const QString &ruta, float umbral)
@@ -242,6 +248,7 @@ void Vision::reiniciar()
     m_vistos.clear();
     m_lista.clear();
     m_movimiento = 0;
+    m_mirarHasta = m_reloj.elapsed() + 3000;
     QMetaObject::invokeMethod(m_obrero, [o = m_obrero] { o->olvidar(); }, Qt::QueuedConnection);
     emit objetosChanged();
 }
@@ -258,11 +265,12 @@ void Vision::llegoCuadro(const QVideoFrame &f)
     m_tandaPedida = m_tanda;
     const float u = certeza();
     const bool foto = m_vigilar;
+    const bool ahorrar = m_ahorrar && ahora > m_mirarHasta;
     if (m_porImagen) {
         const QImage i = f.toImage();   // la placa de video solo se usa en este hilo
-        QMetaObject::invokeMethod(m_obrero, [o = m_obrero, i, u, foto] { o->imagen(i, u, foto); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(m_obrero, [o = m_obrero, i, u, foto, ahorrar] { o->imagen(i, u, foto, ahorrar); }, Qt::QueuedConnection);
     } else {
-        QMetaObject::invokeMethod(m_obrero, [o = m_obrero, f, u, foto] { o->cuadro(f, u, foto); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(m_obrero, [o = m_obrero, f, u, foto, ahorrar] { o->cuadro(f, u, foto, ahorrar); }, Qt::QueuedConnection);
     }
 }
 
@@ -281,6 +289,8 @@ void Vision::llegoResultado(const Resultado &r)
                      vistos.end());
     }
     const qint64 ahora = m_reloj.elapsed();
+    if (r.movimiento > 0)
+        m_mirarHasta = ahora + 3000;
     m_seguidor.umbral = float(m_umbral);
     m_vistos = m_seguidor.seguir(vistos, ahora);
     m_vertical = r.vertical;
@@ -320,8 +330,11 @@ QString Vision::nombreFoto(const QString &objeto) const
         c = QUrl(c).toLocalFile();
     QString n = objeto;
     n.replace(QLatin1Char(' '), QLatin1Char('-'));
+    QString donde;   // la etiqueta, con lo que sirve para un nombre de archivo
+    for (const QChar l : m_etiqueta)
+        donde += l.isLetterOrNumber() ? l : QChar(u'-');
     return c + QStringLiteral("/alerta_") + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss")) + QLatin1Char('_') + n
-           + QStringLiteral(".jpg");
+           + (donde.isEmpty() ? QString() : QLatin1Char('_') + donde) + QStringLiteral(".jpg");
 }
 
 QVariantList Vision::aLista(const std::vector<Objeto> &v, bool vertical) const
@@ -433,6 +446,15 @@ void Vision::setZona(const QRectF &z)
     m_vigilante.zy = float(z.y());
     m_vigilante.zancho = float(z.width());
     m_vigilante.zalto = float(z.height());
+    m_vigilante.empezar();
+    emit vigilarChanged();
+}
+
+void Vision::setSoloEnMovimiento(bool v)
+{
+    if (v == m_vigilante.soloEnMovimiento)
+        return;
+    m_vigilante.soloEnMovimiento = v;
     m_vigilante.empezar();
     emit vigilarChanged();
 }

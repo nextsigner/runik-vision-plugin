@@ -101,6 +101,7 @@ public:
     float zx = 0, zy = 0, zancho = 1, zalto = 1;  // zona vigilada, de 0 a 1
     int64_t persistencia = 1000;                  // ms que tiene que quedarse
     int64_t pausa = 20000;                        // ms entre alarmas de la misma clase
+    bool soloEnMovimiento = false;                // solo lo que cambió de lugar: no un auto estacionado ni alguien quieto
 
     void empezar()
     {
@@ -128,13 +129,15 @@ public:
                 continue;
             if (!d.veces++)
                 d.cuando = ahora;
-            if (d.veces < 3 || ahora - d.cuando < persistencia)
+            if (d.veces == 1)
+                d.donde = o;
+            if (soloEnMovimiento ? !seMovio(d.donde, o) : d.veces < 3 || ahora - d.cuando < persistencia)
                 continue;
             d.avisado = true;
             // Lo que ya estaba quieto al empezar (un auto estacionado, una silla) no es novedad,
             // tampoco si se lo pierde de vista y reaparece. Con personas y animales sí se avisa.
             const Clases::Grupo g = Clases::de(o.clase).grupo;
-            if (g != Clases::Persona && g != Clases::Animal) {
+            if (!soloEnMovimiento && g != Clases::Persona && g != Clases::Animal) {
                 const bool estaba = std::any_of(m_conocidos.begin(), m_conocidos.end(), [&o](const Objeto &c) {
                     return c.clase == o.clase && Seguidor::parecido(c, o) > 0.5f;
                 });
@@ -154,9 +157,19 @@ public:
         return r;
     }
 
+    // Comparado con su propio tamaño: el recuadro de algo quieto tiembla un poco. Acercarse también es moverse.
+    static bool seMovio(const Objeto &a, const Objeto &b)
+    {
+        const float dx = std::abs(a.x + a.ancho / 2 - b.x - b.ancho / 2) / std::max(0.01f, std::max(a.ancho, b.ancho));
+        const float dy = std::abs(a.y + a.alto - b.y - b.alto) / std::max(0.01f, std::max(a.alto, b.alto));
+        const float crece = std::max(a.alto, b.alto) / std::max(0.01f, std::min(a.alto, b.alto));
+        return dx > 0.3f || dy > 0.2f || crece > 1.3f;
+    }
+
 private:
     struct Dato
     {
+        Objeto donde;             // la primera vez que se lo vio
         int64_t cuando = 0;
         int veces = 0;
         bool avisado = false;
