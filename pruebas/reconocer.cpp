@@ -94,6 +94,20 @@ static void sueltas()
     for (int i = 0; i < 40; ++i)                         // el recuadro tiembla
         VER(q.revisar({ob(0, .5f + .01f * float(i % 3), .3f + .01f * float(i % 2), .1f, .3f, 7)}, 200000 + i * 500).empty());
 
+    // Varias áreas: solo cuenta lo que está en alguna
+    Vigilante r;
+    r.clases = {0};
+    r.areas = {{0.f, 0.f, .3f, 1.f}, {.7f, .5f, .3f, .5f}};
+    const auto queda = [&r](int id, float x, float y, int64_t desde) {
+        int n = 0;
+        for (int i = 0; i < 8; ++i) n += int(r.revisar({ob(0, x, y, .1f, .3f, id)}, desde + i * 300).size());
+        return n;
+    };
+    VER(queda(1, .45f, .3f, 0) == 0);                    // en el medio, fuera de las dos
+    VER(queda(1, .1f, .3f, 3000) == 1);                  // el mismo entra a la primera: ahora sí, y sin esperar la pausa
+    VER(queda(2, .8f, .6f, 40000) == 1);                 // la segunda
+    VER(queda(3, .8f, .0f, 80000) == 0);                 // arriba de la segunda
+
     // Movimiento: quieto, cambio de luz, y algo que se mueve
     Movimiento m;
     Imagen a; a.ancho = a.alto = 64; a.d.assign(64 * 64 * 3, 90);

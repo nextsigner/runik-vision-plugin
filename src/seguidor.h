@@ -93,12 +93,15 @@ private:
     int m_id = 0;
 };
 
+struct Area { float x, y, ancho, alto; };   // de 0 a 1
+
 // Decide cuándo algo merece una alarma
 class Vigilante
 {
 public:
     std::set<int> clases;                         // vacío: todas
     float zx = 0, zy = 0, zancho = 1, zalto = 1;  // zona vigilada, de 0 a 1
+    std::vector<Area> areas;                      // vacío: cualquier lugar. Si no, tiene que estar en alguna
     int64_t persistencia = 1000;                  // ms que tiene que quedarse
     int64_t pausa = 20000;                        // ms entre alarmas de la misma clase
     bool soloEnMovimiento = false;                // solo lo que cambió de lugar: no un auto estacionado ni alguien quieto
@@ -123,6 +126,8 @@ public:
             // Cuenta dónde apoya, no el centro: una persona alta puede tapar una zona que está detrás
             const float px = o.x + o.ancho / 2, py = o.y + o.alto * 0.9f;
             if (px < zx || px > zx + zancho || py < zy || py > zy + zalto)
+                continue;
+            if (!areas.empty() && std::none_of(areas.begin(), areas.end(), [&o](const Area &a) { return estaEn(a, o); }))
                 continue;
             auto &d = m_desde[o.id];
             if (d.avisado)
@@ -155,6 +160,17 @@ public:
         if (m_desde.size() > 2000)   // días funcionando
             m_desde.erase(m_desde.begin(), std::next(m_desde.begin(), 1000));
         return r;
+    }
+
+    // Apoya en el área, o tiene adentro la mitad de su recuadro
+    static bool estaEn(const Area &a, const Objeto &o)
+    {
+        const float px = o.x + o.ancho / 2, py = o.y + o.alto * 0.9f;
+        if (px >= a.x && px <= a.x + a.ancho && py >= a.y && py <= a.y + a.alto)
+            return true;
+        const float w = std::min(a.x + a.ancho, o.x + o.ancho) - std::max(a.x, o.x);
+        const float h = std::min(a.y + a.alto, o.y + o.alto) - std::max(a.y, o.y);
+        return w > 0 && h > 0 && w * h >= 0.5f * o.ancho * o.alto;
     }
 
     // Comparado con su propio tamaño: el recuadro de algo quieto tiembla un poco. Acercarse también es moverse.

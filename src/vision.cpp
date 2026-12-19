@@ -461,6 +461,22 @@ void Vision::setSoloEnMovimiento(bool v)
     emit vigilarChanged();
 }
 
+// Cada una es [x, y, ancho, alto], de 0 a 1
+void Vision::setAreas(const QVariantList &v)
+{
+    if (v == m_areas)
+        return;
+    m_areas = v;
+    m_vigilante.areas.clear();
+    for (const QVariant &a : v) {
+        const QVariantList n = a.toList();
+        if (n.size() == 4)
+            m_vigilante.areas.push_back({n.at(0).toFloat(), n.at(1).toFloat(), n.at(2).toFloat(), n.at(3).toFloat()});
+    }
+    m_vigilante.empezar();
+    emit vigilarChanged();
+}
+
 int Vision::camara() const
 {
     switch (qApp->checkPermission(QCameraPermission())) {

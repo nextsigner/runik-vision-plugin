@@ -83,6 +83,7 @@ class Vision : public QObject
     Q_PROPERTY(bool vigilar READ vigilar WRITE setVigilar NOTIFY vigilarChanged)
     Q_PROPERTY(QStringList avisarPor READ avisarPor WRITE setAvisarPor NOTIFY vigilarChanged)
     Q_PROPERTY(QRectF zona READ zona WRITE setZona NOTIFY vigilarChanged)
+    Q_PROPERTY(QVariantList areas READ areas WRITE setAreas NOTIFY vigilarChanged)
     Q_PROPERTY(bool soloEnMovimiento READ soloEnMovimiento WRITE setSoloEnMovimiento NOTIFY vigilarChanged)
     Q_PROPERTY(QString carpetaFotos MEMBER m_carpetaFotos NOTIFY vigilarChanged)
     Q_PROPERTY(QString etiqueta MEMBER m_etiqueta NOTIFY vigilarChanged)
@@ -117,6 +118,8 @@ public:
     void setZona(const QRectF &z);
     bool soloEnMovimiento() const { return m_vigilante.soloEnMovimiento; }
     void setSoloEnMovimiento(bool v);
+    QVariantList areas() const { return m_areas; }
+    void setAreas(const QVariantList &v);
 
     Q_INVOKABLE QString describir() const;               // lo que se ve ahora, en palabras
     Q_INVOKABLE void pedirCamara();
@@ -165,7 +168,7 @@ private:
     bool m_soloHabituales = true, m_orientar = false, m_vigilar = false;
     int m_ms = 0, m_luz = -1;
     QStringList m_avisarPor{QStringLiteral("personas")};
-    QVariantList m_lista;
+    QVariantList m_lista, m_areas;
     std::vector<Objeto> m_vistos;
     Seguidor m_seguidor;
     Vigilante m_vigilante;

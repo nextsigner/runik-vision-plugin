@@ -99,6 +99,7 @@ analizar. Un ejemplo con varias cámaras a la vez es [ipcam](https://github.com/
 | `vigilar` | `true`: emite `alarma(nombre, objeto, foto)` |
 | `avisarPor` | Lista con `"personas"`, `"vehiculos"`, `"animales"`, `"todo"` o nombres sueltos, como `"mochila"` |
 | `zona` | `Qt.rect(x, y, ancho, alto)`, de 0 a 1 |
+| `areas` | Lista de áreas `[x, y, ancho, alto]`, de 0 a 1: solo avisa por lo que está en alguna. Vacía: en toda la zona |
 | `soloEnMovimiento` | `true`: solo avisa por lo que cambia de lugar, no por un auto estacionado o alguien quieto |
 | `ahorrar` | `true`: si no se mueve nada en la imagen, no busca objetos. Para varias cámaras a la vez |
 | `etiqueta` | Se agrega al nombre de la foto, por ejemplo el de la cámara |
