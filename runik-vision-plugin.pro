@@ -6,7 +6,6 @@ CONFIG -= debug debug_and_release
 QT = core gui multimedia qml
 TARGET = runikvision
 
-!android: error("runik-vision-plugin solo se compila para Android: usar compilar.sh")
 isEmpty(NCNN): error("Falta NCNN=carpeta: usar compilar.sh")
 
 HEADERS += src/clases.h src/detector.h src/grabador.h src/guia.h src/imagen.h src/plugin.h src/seguidor.h src/vision.h
@@ -14,8 +13,10 @@ SOURCES += src/detector.cpp src/grabador.cpp src/plugin.cpp src/vision.cpp
 OTHER_FILES += plugin.json README.md compilar.sh preparar_ncnn.sh main.qml
 
 INCLUDEPATH += $$NCNN/include
-LIBS += $$NCNN/lib/libncnn.a -landroid -llog
+LIBS += $$NCNN/lib/libncnn.a
+android: LIBS += -landroid -llog
+else: LIBS += -lgomp              # Runik Linux
 QMAKE_CXXFLAGS_RELEASE += -O3
 
 # Páginas de 16k (Android 15/16), igual que Runik
-QMAKE_LFLAGS += -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
+android: QMAKE_LFLAGS += -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384

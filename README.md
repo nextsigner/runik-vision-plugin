@@ -142,6 +142,12 @@ ncnn corre la red NanoDet, que encuentra los objetos en cada imagen. El plugin l
 solo cuenta los que se repiten, para no avisar por un error suelto. No usa OpenCV: lo único que haría falta de ahí,
 achicar imágenes y medir movimiento, está en `src/imagen.h`.
 
+## Runik Linux
+
+También está compilado para Runik Linux (Alpine 3.24, `linux-x86_64`). Funciona igual que en Android, con una cámara USB. La primera compilación baja y compila ncnn.
+
+Se compila dentro de Alpine 3.24 con `sh compilar_linux.sh`. No sirve para Ubuntu ni otras distribuciones con glibc.
+
 ## Licencias
 
 - [ncnn](https://github.com/Tencent/ncnn), de Tencent: BSD de 3 cláusulas.
